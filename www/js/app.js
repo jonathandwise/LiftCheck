@@ -24,6 +24,7 @@ function show(id, push = true) {
   if (push && stack[stack.length - 1] !== id) stack.push(id);
 }
 function back() {
+  if (!$('updModal').classList.contains('hidden')) { if (!updating) $('updLater').click(); return; }
   if (!$('menu').classList.contains('hidden') || !$('liftSheet').classList.contains('hidden')) { closeSheets(); return; }
   const top = stack[stack.length - 1];
   if (top === 'home') { Plugins.App && Plugins.App.exitApp && Plugins.App.exitApp(); return; }
@@ -34,6 +35,7 @@ function back() {
   const to = stack[stack.length - 1] || 'home';
   show(to, false);
   if (to === 'home') renderHistory();
+  maybeShowUpdate();
 }
 if (Plugins.App) Plugins.App.addListener('backButton', back);
 
@@ -206,6 +208,7 @@ async function processVideo(blob, liftId, fromCamera = false) {
     current = { id, raw, an, blob, videoUrl: url, liftId };
     stack.pop();
     openResults();
+    setTimeout(maybeShowUpdate, 1500);
   } catch (e) {
     console.error(e);
     URL.revokeObjectURL(url);
@@ -469,7 +472,7 @@ function fillSettings() {
   $('sAModel').value = settings.analysisModel;
   $('sLModel').value = settings.liveModel;
   $('sBeep').checked = !!settings.beep;
-  $('aboutText').textContent = `LiftCheck ${APP_VERSION}. Pose tracking by MediaPipe Pose Landmarker; everything runs on your phone.`;
+  $('aboutText').textContent = `LiftCheck ${installedVersion}. Pose tracking by MediaPipe Pose Landmarker; everything runs on your phone.`;
 }
 for (const [id, key, conv] of [['sHeight', 'height', (v) => Math.max(120, Math.min(230, +v || 178))], ['sAModel', 'analysisModel', String], ['sLModel', 'liveModel', String]]) {
   $(id).onchange = (e) => { settings[key] = conv(e.target.value); store.saveSettings(settings); };
@@ -479,23 +482,105 @@ $('setBack').onclick = back;
 $('btnCheckUpdate').onclick = () => checkUpdate(true);
 
 // ---------------- updates ----------------
+// Checks GitHub Releases every time the app opens or comes back to the
+// foreground, downloads the new APK in-app and opens Android's installer.
+let installedVersion = APP_VERSION;
+let lastCheck = 0, pendingRelease = null, dismissedVersion = null, awaitingPermission = false, updating = false;
+
+async function getInstalledVersion() {
+  try { if (Plugins.App && Plugins.App.getInfo) { const i = await Plugins.App.getInfo(); if (i && i.version) return i.version; } } catch (e) {}
+  return APP_VERSION;
+}
+
 async function checkUpdate(manual = false) {
-  if (APP_VERSION === 'dev') { if (manual) toast('Development build'); return; }
+  if (installedVersion === 'dev' || installedVersion === '1.0') { if (manual) toast('Development build: updates are off'); return; }
+  if (!manual && Date.now() - lastCheck < 20000) return;
+  lastCheck = Date.now();
   try {
-    const r = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { Accept: 'application/vnd.github+json' } });
+    const r = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store' });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const rel = await r.json();
     const latest = (rel.tag_name || '').replace(/^v/, '');
     const apk = (rel.assets || []).find((a) => a.name.endsWith('.apk'));
-    if (latest && cmpVer(latest, APP_VERSION) > 0 && apk) {
-      const b = $('updateBanner');
-      b.innerHTML = `<b>Update available:</b> v${esc(latest)} (you have v${esc(APP_VERSION)})<br><button class="primary big" id="btnUpd">Download update</button>`;
-      b.classList.remove('hidden');
-      $('btnUpd').onclick = () => { window.location.href = apk.browser_download_url; };
-      if (manual) { show('home'); }
-    } else if (manual) toast(`You're up to date (v${APP_VERSION})`);
+    if (latest && apk && cmpVer(latest, installedVersion) > 0) {
+      pendingRelease = { version: latest, url: apk.browser_download_url, size: apk.size, notes: cleanNotes(rel.body || '') };
+      if (manual) dismissedVersion = null;
+      maybeShowUpdate();
+    } else if (manual) toast(`You're up to date (v${installedVersion})`);
   } catch (e) { if (manual) toast('Could not check for updates: ' + e.message); }
 }
+
+function cleanNotes(body) {
+  return body.split('---')[0].split('\n').filter((l) => !/^(Co-Authored-By|Claude-Session):/i.test(l.trim())).join('\n').trim();
+}
+
+// Don't interrupt a recording or an analysis; show it once back on a calm screen.
+function maybeShowUpdate() {
+  if (!pendingRelease || updating || pendingRelease.version === dismissedVersion) return;
+  const top = stack[stack.length - 1];
+  if (top === 'camera' || top === 'processing') return;
+  const u = pendingRelease;
+  $('updVer').textContent = `Version ${u.version} · you have ${installedVersion} · ${(u.size / 1e6).toFixed(0)} MB`;
+  $('updNotes').textContent = u.notes;
+  $('updMsg').textContent = '';
+  $('updProg').classList.add('hidden');
+  $('updNow').disabled = false; $('updNow').textContent = 'Update now';
+  $('updLater').classList.remove('hidden');
+  $('updModal').classList.remove('hidden');
+}
+
+$('updLater').onclick = () => { dismissedVersion = pendingRelease && pendingRelease.version; $('updModal').classList.add('hidden'); };
+$('updNow').onclick = async () => {
+  const u = pendingRelease; if (!u || updating) return;
+  const Upd = Plugins.ApkUpdater;
+  if (!isNative || !Upd) { window.location.href = u.url; return; }
+  if (awaitingPermission) { await Upd.openInstallSettings(); return; }
+  updating = true;
+  $('updNow').disabled = true; $('updNow').textContent = 'Downloading…';
+  $('updLater').classList.add('hidden');
+  $('updProg').classList.remove('hidden');
+  $('updMsg').textContent = '';
+  let sub = null;
+  try {
+    sub = await Upd.addListener('progress', (p) => {
+      const pct = p.percent >= 0 ? p.percent : 0;
+      $('updBar').style.width = pct + '%';
+      $('updProgText').textContent = `${(p.bytes / 1e6).toFixed(0)} of ${(p.total / 1e6).toFixed(0)} MB`;
+    });
+    const r = await Upd.downloadAndInstall({ url: u.url });
+    if (r && r.needsPermission) {
+      awaitingPermission = true;
+      $('updMsg').innerHTML = '<b>One-time step:</b> allow LiftCheck to install updates. Tap <b>Open settings</b>, turn on <b>Allow from this source</b>, then come back. The install will start automatically.';
+      $('updNow').disabled = false; $('updNow').textContent = 'Open settings';
+    } else {
+      $('updMsg').innerHTML = 'Tap <b>Update</b> on the next screen. LiftCheck will close while it installs; then open it again.';
+      $('updNow').textContent = 'Installing…';
+    }
+  } catch (e) {
+    $('updMsg').textContent = (e.message || 'Update failed') + '. Check your connection and try again.';
+    $('updNow').disabled = false; $('updNow').textContent = 'Try again';
+    $('updLater').classList.remove('hidden');
+  } finally {
+    updating = false;
+    if (sub && sub.remove) sub.remove();
+  }
+};
+
+async function onResume() {
+  if (awaitingPermission && Plugins.ApkUpdater) {
+    const ok = await Plugins.ApkUpdater.canInstall().catch(() => ({ allowed: false }));
+    if (ok.allowed) {
+      awaitingPermission = false;
+      $('updMsg').innerHTML = 'Tap <b>Update</b> on the next screen. LiftCheck will close while it installs; then open it again.';
+      $('updNow').textContent = 'Installing…'; $('updNow').disabled = true;
+      try { await Plugins.ApkUpdater.installDownloaded(); } catch (e) { $('updMsg').textContent = e.message; $('updNow').disabled = false; $('updNow').textContent = 'Try again'; }
+      return;
+    }
+  }
+  checkUpdate(false);
+}
+if (Plugins.App) Plugins.App.addListener('appStateChange', (st) => { if (st.isActive) onResume(); });
+
 function cmpVer(a, b) {
   const pa = a.split('.').map(Number), pb = b.split('.').map(Number);
   for (let i = 0; i < Math.max(pa.length, pb.length); i++) { const d = (pa[i] || 0) - (pb[i] || 0); if (d) return d; }
@@ -505,6 +590,6 @@ function cmpVer(a, b) {
 // ---------------- boot ----------------
 renderLifts();
 renderHistory();
-setTimeout(() => checkUpdate(false), 1500);
+getInstalledVersion().then((v) => { installedVersion = v; checkUpdate(false); });
 window.__lc = { analyze, processVideo, openSession, get current() { return current; },
   composite(i) { const l = layout(current.an.feat.w, current.an.feat.h, true); const c = document.createElement('canvas'); c.width = l.W; c.height = l.H; drawFrame(c.getContext('2d'), resVideo, current.an, i, { lay: l }); return c.toDataURL('image/jpeg', 0.85); } }; // debug hook

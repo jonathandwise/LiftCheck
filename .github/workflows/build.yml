@@ -69,5 +69,7 @@ jobs:
           files: LiftCheck-*.apk
           make_latest: true
           body: |
-            Download **LiftCheck-1.0.${{ github.run_number }}.apk** below on your Android phone and open it to install.
-            Built from ${{ github.sha }}.
+            ${{ github.event.head_commit.message || 'Manual build' }}
+
+            ---
+            LiftCheck updates itself: open the app and tap **Update now**. First install: download the APK below on your phone and open it.

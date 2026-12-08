@@ -147,3 +147,11 @@ td.v { text-align: right; font-family: var(--cond); font-size: 15px; white-space
 .form input[type=checkbox] { width: 24px; height: 24px; accent-color: var(--lime); }
 
 .toast { position: fixed; left: 50%; bottom: calc(30px + var(--safe-bottom)); transform: translateX(-50%); background: #2a2e48; padding: 12px 18px; border-radius: 12px; z-index: 20; max-width: 90vw; text-align: center; box-shadow: 0 6px 24px #000a; }
+
+.modal { position: fixed; inset: 0; background: rgba(5,6,12,.75); display: grid; place-items: center; z-index: 30; padding: 20px; }
+.modal-card { background: var(--panel); border-radius: 18px; padding: 18px; width: min(420px, 100%); display: grid; gap: 10px; box-shadow: 0 10px 40px #000; }
+.modal-card h2 { margin: 0; font-size: 24px; color: var(--lime); }
+.upd-notes { background: var(--panel2); border-radius: 10px; padding: 10px 12px; font-size: 14px; line-height: 1.4; max-height: 30vh; overflow-y: auto; white-space: pre-wrap; }
+.upd-notes:empty { display: none; }
+.modal-btns { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; margin-top: 4px; }
+.modal-btns .big { padding: 12px; font-size: 17px; }

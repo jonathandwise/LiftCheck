@@ -15,7 +15,6 @@
       <button class="icon" id="btnSettings" aria-label="Settings">⚙</button>
     </header>
     <div class="scroll">
-      <div id="updateBanner" class="update hidden"></div>
       <h2>Pick a lift</h2>
       <div id="liftGrid" class="lift-grid"></div>
       <div id="setupTip" class="tip"></div>
@@ -125,6 +124,20 @@
       <button class="secondary" id="btnCheckUpdate">Check for updates</button>
     </div>
   </section>
+
+  <div id="updModal" class="modal hidden">
+    <div class="modal-card">
+      <h2>Update available</h2>
+      <div id="updVer" class="dim"></div>
+      <div id="updNotes" class="upd-notes"></div>
+      <div id="updProg" class="hidden"><div class="bar"><div id="updBar"></div></div><div id="updProgText" class="dim small"></div></div>
+      <div id="updMsg" class="small"></div>
+      <div class="modal-btns">
+        <button class="secondary" id="updLater">Later</button>
+        <button class="primary big" id="updNow">Update now</button>
+      </div>
+    </div>
+  </div>
 
   <div id="toast" class="toast hidden"></div>
   <script src="version.js"></script>
