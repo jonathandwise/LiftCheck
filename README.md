@@ -9,12 +9,17 @@ Everything runs on the phone. No account, no uploads.
 | Lift | Film from | Checks |
 |---|---|---|
 | Bench press | side, at bench height | bar to chest, touch point, forearm vertical, hips on bench, lockout, bar over shoulders, lowering time |
+| Incline bench press (barbell) | side | bar to upper chest, touch point below the collarbone, forearm vertical, hips on seat, lockout, bar over shoulders, lowering time |
 | Overhead / push press | side | dip torso + depth (push press detected automatically), lockout, arm vertical, bar over midfoot, lean-back, rack position, lowering time |
+| Seated shoulder press | front (or behind) | full depth, lockout, even press, forearms vertical, no side lean, lowering time |
+| Lateral raise (dumbbell) | front (or behind) | raise to shoulder height, even arms, arms long, no shrugging, no body swing, lowering time |
 | Standing EZ-bar curl | side | full extension, full curl, elbows pinned, body swing, knee kick, lowering time |
 | Bent-over barbell row | side | hinge angle, torso steady, bar to body, full stretch, soft knees, lowering time |
 | Seated cable row | side | handle to stomach, elbows drive back, torso upright at the finish, rocking, leg drive, full stretch, return time |
 | Lat pulldown | side | pull to upper chest, full stretch, lean-back, rocking, return time |
 | Pull-up | behind (or front) | chin over bar, dead hang, even pull, kipping, lowering time |
+| Squat (barbell) | side | depth to parallel, chest up, heels down, bar over midfoot, chest and hips rise together, lockout, lowering time |
+| Deadlift (barbell) | side | bar over midfoot at the start, shoulders over the bar, hips and shoulders rise together, bar close to the legs, lockout, no lean-back, lowering |
 | Romanian deadlift | side | lowering time, hinge depth, knees soft and fixed, bar close to legs, bar over midfoot, hip lockout, lean-back |
 
 Each rep starts at 100, and every check that misses costs points. Amber means close, magenta means a clear miss. Every rep also gets numbers: peak and average bar speed (m/s), lift and lowering time, bar travel, and the speed drop from rep 1.

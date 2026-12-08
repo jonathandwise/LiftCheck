@@ -139,6 +139,12 @@ export function buildFeatures(raw, lift, heightCm = 178) {
       const lFirst = Ls.S && Rs.S ? Ls.S.x <= Rs.S.x : true;
       f.SL = lFirst ? Ls : Rs; f.SR = lFirst ? Rs : Ls;
       f.elbowSL = lFirst ? f.elbowL : f.elbowR; f.elbowSR = lFirst ? f.elbowR : f.elbowL;
+      // Per-arm extras for front-view lifts (shoulder press, lateral raise).
+      f.abdL = angle(Ls.H, Ls.S, Ls.W); f.abdR = angle(Rs.H, Rs.S, Rs.W);
+      f.abdSL = lFirst ? f.abdL : f.abdR; f.abdSR = lFirst ? f.abdR : f.abdL;
+      f.foreVL = fromVertical(Ls.E, Ls.W); f.foreVR = fromVertical(Rs.E, Rs.W);
+      f.handDiff = Ls.hand && Rs.hand ? Math.abs(Ls.hand.y - Rs.hand.y) : NaN;
+      f.shoulderTilt = Ls.S && Rs.S ? Math.abs(Ls.S.y - Rs.S.y) : NaN;
       f.elbow = Math.min(f.elbowL, f.elbowR);
       f.knee = Math.min(angle(Ls.H, Ls.K, Ls.A), angle(Rs.H, Rs.K, Rs.A));
       f.hip = angle(f.S, f.H, f.K);
@@ -174,7 +180,7 @@ export function buildFeatures(raw, lift, heightCm = 178) {
 
   const viewWarning =
     lift.view === 'side' && spread > 0.55 ? 'This looks like a front view. Film this lift from the side for accurate checks.'
-    : lift.view === 'front' && spread < 0.3 ? 'This looks like a side view. Film this lift from behind (or the front) for accurate checks.'
+    : lift.view === 'front' && spread < 0.3 ? `This looks like a side view. Film this lift from ${lift.viewLabel === 'back' ? 'behind (or the front)' : 'the front (or behind)'} for accurate checks.`
     : jumpRate > 0.6 ? 'Arm tracking was unsteady. Use good light, keep your whole body in frame, and avoid baggy sleeves covering the elbows.'
     : null;
 
@@ -195,9 +201,13 @@ export function detectReps(F, lift, fps) {
   if (!(range >= lift.minRom)) return [];
   const thUp = lo + 0.6 * range, thDn = lo + 0.3 * range;
   const crossings = [];
+  // If the clip starts mid-rep, ignore that partial rep.
   let state = 'rest', up = -1;
+  const first = s.findIndex(Number.isFinite);
+  if (first >= 0 && s[first] > thDn) state = 'skip';
   for (let i = 0; i < s.length; i++) {
     if (!Number.isFinite(s[i])) continue;
+    if (state === 'skip') { if (s[i] < thDn) state = 'rest'; continue; }
     if (state === 'rest' && s[i] > thUp) { state = 'out'; up = i; }
     else if (state === 'out' && s[i] < thDn) { crossings.push([up, i]); state = 'rest'; }
   }
