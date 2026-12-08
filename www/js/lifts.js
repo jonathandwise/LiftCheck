@@ -18,21 +18,21 @@ function res(status, value, text, good, bad) {
   return { status, value, text, cue: status === 'pass' ? good : bad };
 }
 
-const commonNumbers = (r, extra = []) => [
+const commonNumbers = (r, extra = [], names = {}) => [
   ...extra,
   { label: 'Peak speed', value: ms(r.peakV), when: 'conEnd' },
-  { label: 'Avg speed (lift)', value: ms(r.avgV), when: 'conEnd' },
-  { label: 'Lift time', value: sec(r.tCon), when: 'conEnd' },
-  { label: 'Lowering time', value: sec(r.tEcc), when: 'eccEnd' },
+  { label: names.avg || 'Avg speed (lift)', value: ms(r.avgV), when: 'conEnd' },
+  { label: names.con || 'Lift time', value: sec(r.tCon), when: 'conEnd' },
+  { label: names.ecc || 'Lowering time', value: sec(r.tEcc), when: 'eccEnd' },
   { label: 'Peak speed vs rep 1', value: r.n === 1 ? '—' : pct(r.speedVsFirst), when: 'conEnd' },
 ];
 
-const lowering = (passS, warnS, weight = 8) => ({
-  id: 'lower', label: 'Lowering time', weight,
+const lowering = (passS, warnS, weight = 8, w = { label: 'Lowering time', good: 'Controlled lowering', bad: 'Lower slower', unit: 'down' }) => ({
+  id: 'lower', label: w.label, weight,
   when: (r, c) => (c.lift.concentricOut ? r.i1 : r.iF),
   eval: (r) => {
     const v = Math.round(r.tEcc * 10) / 10;
-    return res(hi(v, passS, warnS), v, sec(v), `Controlled lowering, ${sec(v)}`, `Lower slower: ${sec(v)} down, aim for ${passS}-${passS + 0.5} s`);
+    return res(hi(v, passS, warnS), v, sec(v), `${w.good}, ${sec(v)}`, `${w.bad}: ${sec(v)} ${w.unit}, aim for ${passS}-${passS + 0.5} s`);
   },
 });
 
@@ -255,6 +255,58 @@ export const LIFTS = {
   },
 
   // ------------------------------------------------------------------
+  cablerow: {
+    id: 'cablerow', name: 'Seated cable row', short: 'SEATED CABLE ROW', view: 'side',
+    setup: 'Side view, phone at about seat height, 2-3 m away and square to the machine. Get the handle at full stretch, your torso and your legs in frame.',
+    phases: ['stretch', 'pull', 'squeeze', 'return'],
+    concentricOut: true, minRom: 15,
+    // Handle distance in front of the hips; pulling in makes the signal rise.
+    signal: (f) => -(f.bar.x - f.H.x) * f.dir,
+    speedY: (f) => f.bar.x * f.dir, // horizontal handle travel (+ = away from body)
+    speedWords: { label: 'handle speed now', up: 'returning', down: 'pulling', still: 'handle still', noArrows: true },
+    chart: { label: 'Handle pulled in', unit: 'cm' },
+    joints: [
+      { label: 'Elbow', at: (f) => f.E, value: (f) => f.elbow, fmt: deg },
+      { label: 'Torso lean', at: (f) => midOf(f.S, f.H), value: (f) => f.torso, fmt: deg, status: (v) => (v < -15 ? (v < -25 ? 'fail' : 'warn') : 'pass') },
+      { label: 'Knee', at: (f) => f.K, value: (f) => f.knee, fmt: deg },
+      { label: 'Hip', at: (f) => f.H, value: (f) => f.hip, fmt: deg },
+    ],
+    extras: [
+      { label: 'Handle to torso', value: (f) => Math.abs(distToLine(f.bar, f.S, f.H)), fmt: (v) => cm(v) },
+      { label: 'Elbow behind shoulder', value: (f) => (f.S && f.E ? (f.S.x - f.E.x) * f.dir : NaN), fmt: (v) => cm(v, true) },
+    ],
+    guides: (f) => (f.H ? [{ type: 'vline', x: f.H.x, label: 'hips' }] : []),
+    numbers: (r) => commonNumbers(r, [{ label: 'Handle travel', value: cm(r.romCm), when: 'iP' }], { avg: 'Avg speed (pull)', con: 'Pull time', ecc: 'Return time' }),
+    checks: [
+      {
+        id: 'toBody', label: 'Handle to stomach', weight: 8, when: 'iP',
+        eval: (r, c) => { const f = c.F[r.iP]; const d = Math.abs(distToLine(f.bar, f.S, f.H)); return res(lo(d, 8, 14), d, cm(d), 'Handle reached your stomach', `Pull all the way to your stomach (${cm(d)} short)`); },
+      },
+      {
+        id: 'elbows', label: 'Elbows drive back', weight: 6, when: 'iP',
+        eval: (r, c) => { const f = c.F[r.iP]; const d = (f.S.x - f.E.x) * f.dir; return res(hi(d, 5, 0), d, cm(d, true), 'Elbows finished behind the body', `Drive the elbows back past your torso (${cm(d, true)})`); },
+      },
+      {
+        id: 'upright', label: 'Torso upright at the finish', weight: 8, when: 'iP',
+        eval: (r, c) => { const d = Math.max(0, -c.F[r.iP].torso); return res(lo(d, 15, 25), d, `${deg(d)} back`, 'Sat tall at the finish', `Don't lean back to finish the pull (${deg(d)} back)`); },
+      },
+      {
+        id: 'rock', label: 'No rocking', weight: 10, when: 'iP',
+        eval: (r, c) => { const d = rangeOf(c.win(r.i0, r.iP, (f) => f.torso)); return res(lo(d, 12, 20), d, deg(d), 'Torso stayed still', `Stop swinging: torso moved ${deg(d)} during the pull`); },
+      },
+      {
+        id: 'legs', label: 'Legs still (no leg drive)', weight: 5, when: 'iP',
+        eval: (r, c) => { const d = rangeOf(c.win(r.i0, r.iP, (f) => f.knee)); return res(lo(d, 15, 25), d, `${deg(d)} change`, 'Legs stayed still', `Keep the legs still: knees moved ${deg(d)}`); },
+      },
+      {
+        id: 'stretch', label: 'Full stretch', weight: 6, when: 'i0',
+        eval: (r, c) => { const e = maxOf(c.win(c.back(r.i0, 0.4), r.i0, (f) => f.elbow)); return res(hi(e, 155, 140), e, deg(e), 'Full stretch at the front', `Let the arms straighten at the front (${deg(e)})`); },
+      },
+      lowering(1.2, 0.7, 6, { label: 'Return time', good: 'Controlled return', bad: 'Return slower', unit: 'back' }),
+    ],
+  },
+
+  // ------------------------------------------------------------------
   pulldown: {
     id: 'pulldown', name: 'Lat pulldown (machine)', short: 'LAT PULLDOWN', view: 'side',
     setup: 'Side view, phone at about shoulder height when seated, 2-3 m away. Keep the bar at full stretch and your hips in frame.',
@@ -299,6 +351,7 @@ export const LIFTS = {
     concentricOut: true, minRom: 15,
     signal: (f) => f.S.y - f.bar.y,
     speedY: (f) => f.S.y,
+    speedWords: { label: 'body speed now', up: 'rising', down: 'lowering', still: 'still' },
     chart: { label: 'Body height', unit: 'cm' },
     joints: [
       { label: 'Elbow (screen left)', at: (f) => f.SL && f.SL.E, value: (f) => f.elbowSL, fmt: deg },
@@ -387,5 +440,5 @@ export const LIFTS = {
 
 function midOf(a, b) { return a && b ? { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } : a || b; }
 
-export const LIFT_ORDER = ['bench', 'press', 'curl', 'row', 'pulldown', 'pullup', 'rdl'];
+export const LIFT_ORDER = ['bench', 'press', 'curl', 'row', 'cablerow', 'pulldown', 'pullup', 'rdl'];
 export { deg, cm, sec, ms, r0 };

@@ -9,6 +9,7 @@ export const COL = {
 const FONT = '"Roboto Condensed","sans-serif-condensed","Arial Narrow",Roboto,sans-serif';
 const font = (px, w = 400) => `${w} ${px}px ${FONT}`;
 
+const SPEED_WORDS = { label: 'bar speed now', up: 'bar rising', down: 'bar lowering', still: 'bar still' };
 export const PANEL_W = 440;
 export const CANVAS_H = 1350;
 
@@ -229,10 +230,11 @@ export function drawPanel(ctx, lay, an, i) {
   ctx.font = font(18); ctx.fillStyle = COL.dim; ctx.fillText('m/s', X + vw + 8, y + 62);
   const up = (f.v || 0) > 0;
   ctx.fillStyle = vs ? COL.teal : COL.dim; ctx.font = font(26, 700);
-  ctx.fillText(vs ? (up ? '▲' : '▼') : '', X + vw + 8, y + 36);
-  ctx.fillStyle = COL.dim; ctx.font = font(16); ctx.fillText(lift.id === 'pullup' ? 'body speed now' : 'bar speed now', X + IW - 150, y + 32);
+  ctx.fillText(vs && !(lift.speedWords && lift.speedWords.noArrows) ? (up ? '▲' : '▼') : '', X + vw + 8, y + 36);
+  const sw = lift.speedWords || SPEED_WORDS;
+  ctx.fillStyle = COL.dim; ctx.font = font(16); ctx.fillText(sw.label, X + IW - 150, y + 32);
   ctx.fillStyle = COL.teal; ctx.font = font(18, 700);
-  ctx.fillText(vs ? (up ? (lift.id === 'pullup' ? 'rising' : 'bar rising') : (lift.id === 'pullup' ? 'lowering' : 'bar lowering')) : (lift.id === 'pullup' ? 'still' : 'bar still'), X + IW - 150, y + 54);
+  ctx.fillText(vs ? (up ? sw.up : sw.down) : sw.still, X + IW - 150, y + 54);
   y += 90;
 
   // Rep numbers
@@ -379,16 +381,16 @@ export function panelModel(an, i) {
   const k = f.rep, r = k >= 0 ? reps[k] : null, inRep = r && i >= r.i0;
   const shown = r || reps[0];
   const v = Number.isFinite(f.v) ? Math.abs(f.v) : 0, vs = v < 0.03 ? 0 : v;
-  const pu = lift.id === 'pullup';
+  const sw = lift.speedWords || SPEED_WORDS;
   const m = {
     title: an.title,
     score: r && inRep ? scoreOf(r.checks, i) : r ? null : an.overall,
     sub: `${lift.viewLabel || lift.view} view` + (reps.length ? `, rep ${Math.max(1, k + 1)} of ${reps.length}` : ', no reps found'),
     phases: lift.phases.map((p, n) => ({ label: p, on: inRep ? f.phase === n : n === 0 })),
     chips: reps.map((rr, rk) => ({ label: `rep ${rk + 1}`, active: rk === k && inRep, score: i >= rr.i1 ? rr.score : i >= rr.i0 ? scoreOf(rr.checks, i) : null })),
-    speed: vs.toFixed(2), speedDir: vs ? ((f.v || 0) > 0 ? 'up' : 'down') : '',
-    speedText: vs ? ((f.v || 0) > 0 ? (pu ? 'rising' : 'bar rising') : (pu ? 'lowering' : 'bar lowering')) : (pu ? 'still' : 'bar still'),
-    speedLabel: pu ? 'body speed now' : 'bar speed now',
+    speed: vs.toFixed(2), speedDir: vs && !sw.noArrows ? ((f.v || 0) > 0 ? 'up' : 'down') : '',
+    speedText: vs ? ((f.v || 0) > 0 ? sw.up : sw.down) : sw.still,
+    speedLabel: sw.label,
     repN: shown ? shown.n : null,
     numbers: shown ? shown.numbers.map((nm) => ({ label: nm.label, value: i >= whenIdx(shown, nm.when, lift) ? nm.value : '...' })) : [],
     live: lift.joints.map((jd, n) => { const val = jd.value(f); const st = jd.status ? jd.status(val, f.phase) : 'pass'; return { n: n + 1, label: jd.label, text: jd.fmt(val), status: st }; }),

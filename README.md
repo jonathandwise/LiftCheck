@@ -12,6 +12,7 @@ Everything runs on the phone. No account, no uploads.
 | Overhead / push press | side | dip torso + depth (push press detected automatically), lockout, arm vertical, bar over midfoot, lean-back, rack position, lowering time |
 | Standing EZ-bar curl | side | full extension, full curl, elbows pinned, body swing, knee kick, lowering time |
 | Bent-over barbell row | side | hinge angle, torso steady, bar to body, full stretch, soft knees, lowering time |
+| Seated cable row | side | handle to stomach, elbows drive back, torso upright at the finish, rocking, leg drive, full stretch, return time |
 | Lat pulldown | side | pull to upper chest, full stretch, lean-back, rocking, return time |
 | Pull-up | behind (or front) | chin over bar, dead hang, even pull, kipping, lowering time |
 | Romanian deadlift | side | lowering time, hinge depth, knees soft and fixed, bar close to legs, bar over midfoot, hip lockout, lean-back |
