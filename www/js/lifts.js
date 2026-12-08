@@ -293,25 +293,26 @@ export const LIFTS = {
 
   // ------------------------------------------------------------------
   pullup: {
-    id: 'pullup', name: 'Pull-up', short: 'PULL-UP', view: 'front',
-    setup: 'Front or back view, phone at chest height, 3-4 m away. Get the bar and your whole body in frame at the bottom of the hang.',
+    id: 'pullup', name: 'Pull-up', short: 'PULL-UP', view: 'front', viewLabel: 'back',
+    setup: 'Film from behind (front works too), phone at chest height, 3-4 m back. Get the bar, your head and your whole body in frame at the bottom of the hang.',
     phases: ['hang', 'pull', 'top', 'lower'],
     concentricOut: true, minRom: 15,
     signal: (f) => f.S.y - f.bar.y,
     speedY: (f) => f.S.y,
     chart: { label: 'Body height', unit: 'cm' },
     joints: [
-      { label: 'Left elbow', at: (f) => f.L.E, value: (f) => f.elbowL, fmt: deg },
-      { label: 'Right elbow', at: (f) => f.R.E, value: (f) => f.elbowR, fmt: deg },
-      { label: 'Chin vs bar', at: (f) => f.nose, value: (f) => (f.nose ? f.nose.y - f.bar.y : NaN), fmt: (v) => cm(v, true), status: (v, ph) => (ph === 2 ? hi(v, 6, 0) : 'pass') },
+      { label: 'Elbow (screen left)', at: (f) => f.SL && f.SL.E, value: (f) => f.elbowSL, fmt: deg },
+      { label: 'Elbow (screen right)', at: (f) => f.SR && f.SR.E, value: (f) => f.elbowSR, fmt: deg },
+      { label: 'Head vs bar', at: (f) => f.head, value: (f) => (f.head ? f.head.y - f.bar.y : NaN), fmt: (v) => cm(v, true), status: (v, ph) => (ph === 2 ? hi(v, 6, 0) : 'pass') },
     ],
-    extras: [{ label: 'Shoulder tilt', value: (f) => (f.L.S && f.R.S ? f.L.S.y - f.R.S.y : NaN), fmt: (v) => cm(v, true) }],
+    extras: [{ label: 'Shoulder tilt', value: (f) => (f.L.S && f.R.S ? Math.abs(f.L.S.y - f.R.S.y) : NaN), fmt: (v) => cm(v) }],
     guides: (f) => (f.bar ? [{ type: 'hline', y: f.bar.y + 6, label: 'chin over' }] : []),
     numbers: (r) => commonNumbers(r, [{ label: 'Body travel', value: cm(r.romCm), when: 'iP' }]),
     checks: [
       {
         id: 'chin', label: 'Chin over the bar', weight: 12, when: 'iP',
-        eval: (r, c) => { const f = c.F[r.iP]; const d = f.nose.y - f.bar.y; return res(hi(d, 6, 0), d, cm(d, true), 'Chin cleared the bar', `Pull higher: chin didn't clear the bar`); },
+        // head reference (ears/nose) sits ~7 cm above the chin; the hand point sits ~3 cm under the bar
+        eval: (r, c) => { const f = c.F[r.iP]; const d = f.head.y - f.bar.y; return res(hi(d, 6, 0), d, cm(d, true), 'Chin cleared the bar', `Pull higher: chin didn't clear the bar`); },
       },
       {
         id: 'hang', label: 'Full hang at the bottom', weight: 8, when: 'i0',

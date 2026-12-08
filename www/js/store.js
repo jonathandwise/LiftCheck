@@ -53,7 +53,7 @@ export async function deleteSession(id) {
 }
 
 const SETTINGS_KEY = 'liftcheck.settings';
-export const DEFAULTS = { height: 178, analysisModel: 'heavy', liveModel: 'full', countdown: 5, lift: 'bench', beep: true };
+export const DEFAULTS = { height: 178, heightUnit: 'ftin', analysisModel: 'heavy', liveModel: 'full', countdown: 5, lift: 'bench', beep: true };
 export function loadSettings() {
   try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') }; } catch (e) { return { ...DEFAULTS }; }
 }

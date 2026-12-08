@@ -13,14 +13,14 @@ Everything runs on the phone. No account, no uploads.
 | Standing EZ-bar curl | side | full extension, full curl, elbows pinned, body swing, knee kick, lowering time |
 | Bent-over barbell row | side | hinge angle, torso steady, bar to body, full stretch, soft knees, lowering time |
 | Lat pulldown | side | pull to upper chest, full stretch, lean-back, rocking, return time |
-| Pull-up | front or back | chin over bar, dead hang, even pull, kipping, lowering time |
+| Pull-up | behind (or front) | chin over bar, dead hang, even pull, kipping, lowering time |
 | Romanian deadlift | side | lowering time, hinge depth, knees soft and fixed, bar close to legs, bar over midfoot, hip lockout, lean-back |
 
 Each rep starts at 100, and every check that misses costs points. Amber means close, magenta means a clear miss. Every rep also gets numbers: peak and average bar speed (m/s), lift and lowering time, bar travel, and the speed drop from rep 1.
 
 ## Using it
 
-1. Pick the lift and set your height in Settings (it's used for cm and m/s).
+1. Pick the lift and set your height in Settings (ft/in or cm; it's used for distances and bar speed).
 2. Put the phone on a stand at the angle shown on the home screen, with your whole body in frame.
 3. Tap **Record a set**. The live preview shows the skeleton, joint angles and a rep counter. Pick a 3/5/10 s delay so you can get set up first.
 4. Tap stop when you're done. LiftCheck runs the heavy (most accurate) pose model over every frame, which takes about a minute for a 30-second clip.

@@ -51,7 +51,7 @@ function renderLifts() {
     const l = LIFTS[id];
     const b = document.createElement('button');
     b.className = 'lift' + (settings.lift === id ? ' on' : '');
-    b.innerHTML = `<b>${l.name}</b><small>${l.view === 'side' ? 'film from the side' : 'film from the front'}</small>`;
+    b.innerHTML = `<b>${l.name}</b><small>film from ${l.viewLabel === 'back' ? 'behind' : l.view === 'side' ? 'the side' : 'the front'}</small>`;
     b.onclick = () => { settings.lift = id; store.saveSettings(settings); renderLifts(); };
     g.appendChild(b);
   }
@@ -350,9 +350,9 @@ function renderReport() {
     if (summary.fixes.length) h += `<div class="card"><h3>What to fix</h3>${summary.fixes.map((f) => `<div class="item"><span class="sq fail"></span><div><b>${esc(f.label)}</b> <span class="dim">(${f.reps} of ${f.of} reps: ${esc(f.text)})</span><br>${esc(f.cue)}</div></div>`).join('')}</div>`;
     if (summary.strengths.length) h += `<div class="card"><h3>Strong points</h3>${summary.strengths.map((f) => `<div class="item"><span class="sq pass"></span><div><b>${esc(f.label)}</b> <span class="dim">${esc(f.text)}</span></div></div>`).join('')}</div>`;
     h += `<div class="card"><h3>Speed across the set</h3><table><tr><th>Rep</th><th>Peak</th><th>Avg</th><th>Lift</th><th>Lower</th></tr>${reps.map((r) => `<tr><td>${r.n}</td><td class="v">${r.peakV.toFixed(2)}</td><td class="v">${r.avgV.toFixed(2)}</td><td class="v">${r.tCon.toFixed(1)} s</td><td class="v">${r.tEcc.toFixed(1)} s</td></tr>`).join('')}</table>
-      ${reps.length > 1 ? `<p class="dim small">Peak speed changed ${Math.round((reps[reps.length - 1].peakV / reps[0].peakV - 1) * 100)}% from rep 1 to rep ${reps.length}. Speeds in m/s, scaled from your height (${settings.height} cm).</p>` : ''}</div>`;
+      ${reps.length > 1 ? `<p class="dim small">Peak speed changed ${Math.round((reps[reps.length - 1].peakV / reps[0].peakV - 1) * 100)}% from rep 1 to rep ${reps.length}. Speeds in m/s, scaled from your height (${fmtHeight(settings.height)}).</p>` : ''}</div>`;
   }
-  h += `<div class="card"><h3>How it's measured</h3><p class="dim small">${esc(lift.name)}, ${lift.view} view. LiftCheck tracks 33 body points in every frame and estimates the bar from your hand position. Angles are measured in the camera's view, so a straight-on ${lift.view} angle gives the most accurate numbers. Treat the scores as a coaching aid, not a judge.</p></div>`;
+  h += `<div class="card"><h3>How it's measured</h3><p class="dim small">${esc(lift.name)}, ${lift.viewLabel || lift.view} view. LiftCheck tracks 33 body points in every frame and estimates the bar from your hand position. Angles are measured in the camera's view, so a straight-on ${lift.viewLabel || lift.view} angle gives the most accurate numbers. Treat the scores as a coaching aid, not a judge.</p></div>`;
   $('report').innerHTML = h;
   const nb = $('noRepRelift'); if (nb) nb.onclick = openLiftSheet;
 
@@ -468,13 +468,35 @@ function blobToBase64(blob) {
 
 // ---------------- settings ----------------
 function fillSettings() {
-  $('sHeight').value = settings.height;
+  fillHeight();
   $('sAModel').value = settings.analysisModel;
   $('sLModel').value = settings.liveModel;
   $('sBeep').checked = !!settings.beep;
   $('aboutText').textContent = `LiftCheck ${installedVersion}. Pose tracking by MediaPipe Pose Landmarker; everything runs on your phone.`;
 }
-for (const [id, key, conv] of [['sHeight', 'height', (v) => Math.max(120, Math.min(230, +v || 178))], ['sAModel', 'analysisModel', String], ['sLModel', 'liveModel', String]]) {
+// Height: stored in cm, entered in ft/in or cm.
+const clampCm = (v) => Math.max(120, Math.min(230, Math.round(v)));
+function cmToFtIn(cm) { const tot = Math.round(cm / 2.54); return { ft: Math.floor(tot / 12), inch: tot % 12 }; }
+function fmtHeight(cm) { if (settings.heightUnit === 'cm') return `${Math.round(cm)} cm`; const { ft, inch } = cmToFtIn(cm); return `${ft}′${inch}″`; }
+function fillHeight() {
+  const unit = settings.heightUnit || 'ftin';
+  document.querySelectorAll('#hUnit button').forEach((b) => b.classList.toggle('on', b.dataset.u === unit));
+  $('hFtIn').classList.toggle('hidden', unit !== 'ftin');
+  $('hCm').classList.toggle('hidden', unit !== 'cm');
+  const { ft, inch } = cmToFtIn(settings.height);
+  $('sFt').value = ft; $('sIn').value = inch;
+  $('sHeight').value = Math.round(settings.height);
+}
+document.querySelectorAll('#hUnit button').forEach((b) => (b.onclick = () => { settings.heightUnit = b.dataset.u; store.saveSettings(settings); fillHeight(); }));
+const onFtIn = () => {
+  const ft = Math.max(0, +$('sFt').value || 0), inch = Math.max(0, Math.min(11.99, +$('sIn').value || 0));
+  if (!ft) return;
+  settings.height = clampCm((ft * 12 + inch) * 2.54); store.saveSettings(settings);
+};
+$('sFt').oninput = onFtIn; $('sIn').oninput = onFtIn;
+$('sFt').onchange = fillHeight; $('sIn').onchange = fillHeight;
+$('sHeight').onchange = (e) => { settings.height = clampCm(+e.target.value || 178); store.saveSettings(settings); fillHeight(); };
+for (const [id, key, conv] of [['sAModel', 'analysisModel', String], ['sLModel', 'liveModel', String]]) {
   $(id).onchange = (e) => { settings[key] = conv(e.target.value); store.saveSettings(settings); };
 }
 $('sBeep').onchange = (e) => { settings.beep = e.target.checked; store.saveSettings(settings); };

@@ -111,13 +111,25 @@
       <div class="res-title"><div>Settings</div></div><span></span>
     </header>
     <div class="scroll form">
-      <label>Your height (cm)<input type="number" id="sHeight" min="120" max="230" step="1" /></label>
-      <p class="dim small">Used to convert the video to centimetres and m/s.</p>
+      <div class="field">
+        <div class="field-head"><span>Your height</span>
+          <div class="seg small-seg" id="hUnit"><button data-u="ftin">ft / in</button><button data-u="cm">cm</button></div>
+        </div>
+        <div id="hFtIn" class="h-row">
+          <label class="inline"><input type="number" id="sFt" min="4" max="7" step="1" inputmode="numeric" /><span>ft</span></label>
+          <label class="inline"><input type="number" id="sIn" min="0" max="11" step="1" inputmode="numeric" /><span>in</span></label>
+        </div>
+        <div id="hCm" class="h-row hidden">
+          <label class="inline"><input type="number" id="sHeight" min="120" max="230" step="1" inputmode="numeric" /><span>cm</span></label>
+        </div>
+        <p class="dim small">Used to convert the video to real distances and bar speed.</p>
+      </div>
       <label>Analysis model
-        <select id="sAModel"><option value="heavy">Heavy: most accurate (≈1 min per 30 s clip)</option><option value="full">Full: faster</option></select>
+        <select id="sAModel"><option value="heavy">Heavy (most accurate)</option><option value="full">Full (faster)</option></select>
       </label>
+      <p class="dim small">Heavy takes about a minute per 30 seconds of video.</p>
       <label>Live preview model
-        <select id="sLModel"><option value="full">Full: better tracking</option><option value="lite">Lite: smoothest</option></select>
+        <select id="sLModel"><option value="full">Full (better tracking)</option><option value="lite">Lite (smoothest)</option></select>
       </label>
       <label class="row">Beep on countdown and reps<input type="checkbox" id="sBeep" /></label>
       <p class="dim small" id="aboutText"></p>

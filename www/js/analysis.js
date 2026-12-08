@@ -127,10 +127,18 @@ export function buildFeatures(raw, lift, heightCm = 178) {
     const Ls = sidePts(0, i), Rs = sidePts(1, i);
     const N = near === 0 ? Ls : Rs, Fr = near === 0 ? Rs : Ls;
     const f = { i, t: ts[i], valid: ok, dir, L: Ls, R: Rs, nose: C(P(0, i)) };
+    // Head reference at about nose height. Ears are visible from the front
+    // and from behind; the nose is only a guess when filmed from behind.
+    const eL = V[7][i] > 0.3 ? C(P(7, i)) : null, eR = V[8][i] > 0.3 ? C(P(8, i)) : null;
+    f.head = eL || eR ? mid(eL, eR) : f.nose;
     if (lift.view === 'front') {
       for (const k of ['S', 'E', 'W', 'H', 'K', 'A', 'heel', 'toe']) f[k] = mid(Ls[k], Rs[k]);
       f.bar = mid(Ls.hand, Rs.hand);
       f.elbowL = angle(Ls.S, Ls.E, Ls.W); f.elbowR = angle(Rs.S, Rs.E, Rs.W);
+      // Screen-side arms (the model's left/right can swap when filmed from behind).
+      const lFirst = Ls.S && Rs.S ? Ls.S.x <= Rs.S.x : true;
+      f.SL = lFirst ? Ls : Rs; f.SR = lFirst ? Rs : Ls;
+      f.elbowSL = lFirst ? f.elbowL : f.elbowR; f.elbowSR = lFirst ? f.elbowR : f.elbowL;
       f.elbow = Math.min(f.elbowL, f.elbowR);
       f.knee = Math.min(angle(Ls.H, Ls.K, Ls.A), angle(Rs.H, Rs.K, Rs.A));
       f.hip = angle(f.S, f.H, f.K);
@@ -166,7 +174,7 @@ export function buildFeatures(raw, lift, heightCm = 178) {
 
   const viewWarning =
     lift.view === 'side' && spread > 0.55 ? 'This looks like a front view. Film this lift from the side for accurate checks.'
-    : lift.view === 'front' && spread < 0.3 ? 'This looks like a side view. Film this lift from the front (or back) for accurate checks.'
+    : lift.view === 'front' && spread < 0.3 ? 'This looks like a side view. Film this lift from behind (or the front) for accurate checks.'
     : jumpRate > 0.6 ? 'Arm tracking was unsteady. Use good light, keep your whole body in frame, and avoid baggy sleeves covering the elbows.'
     : null;
 

@@ -169,7 +169,7 @@ export function drawPanel(ctx, lay, an, i) {
   ctx.textAlign = 'left';
   y += 28;
   ctx.fillStyle = COL.dim; ctx.font = font(18);
-  ctx.fillText(`${lift.view} view` + (reps.length ? `, rep ${Math.max(1, k + 1)} of ${reps.length}` : ', no reps found'), X, y);
+  ctx.fillText(`${lift.viewLabel || lift.view} view` + (reps.length ? `, rep ${Math.max(1, k + 1)} of ${reps.length}` : ', no reps found'), X, y);
   y += 22;
 
   // Phase tabs
@@ -383,7 +383,7 @@ export function panelModel(an, i) {
   const m = {
     title: an.title,
     score: r && inRep ? scoreOf(r.checks, i) : r ? null : an.overall,
-    sub: `${lift.view} view` + (reps.length ? `, rep ${Math.max(1, k + 1)} of ${reps.length}` : ', no reps found'),
+    sub: `${lift.viewLabel || lift.view} view` + (reps.length ? `, rep ${Math.max(1, k + 1)} of ${reps.length}` : ', no reps found'),
     phases: lift.phases.map((p, n) => ({ label: p, on: inRep ? f.phase === n : n === 0 })),
     chips: reps.map((rr, rk) => ({ label: `rep ${rk + 1}`, active: rk === k && inRep, score: i >= rr.i1 ? rr.score : i >= rr.i0 ? scoreOf(rr.checks, i) : null })),
     speed: vs.toFixed(2), speedDir: vs ? ((f.v || 0) > 0 ? 'up' : 'down') : '',

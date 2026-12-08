@@ -5,7 +5,7 @@
   --cond: "Roboto Condensed", "sans-serif-condensed", "Arial Narrow", Roboto, sans-serif;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font-family: Roboto, system-ui, sans-serif; overflow: hidden; }
+html, body { margin: 0; height: 100%; max-width: 100vw; overflow-x: hidden; background: var(--bg); color: var(--text); font-family: Roboto, system-ui, sans-serif; overflow: hidden; }
 button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
 .hidden { display: none !important; }
 .dim { color: var(--dim); }
@@ -14,7 +14,7 @@ h2 { font-family: var(--cond); font-size: 20px; letter-spacing: .3px; margin: 22
 
 .screen { position: fixed; inset: 0; display: none; flex-direction: column; }
 .screen.active { display: flex; }
-.scroll { flex: 1; overflow-y: auto; padding: 0 16px calc(24px + var(--safe-bottom)); }
+.scroll { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 0 16px calc(24px + var(--safe-bottom)); }
 .top { display: flex; align-items: center; justify-content: space-between; padding: calc(10px + var(--safe-top)) 12px 10px; border-bottom: 1px solid var(--line); gap: 8px; }
 .brand { font-family: var(--cond); font-weight: 700; font-size: 28px; letter-spacing: .5px; }
 .brand span { color: var(--lime); }
@@ -140,7 +140,19 @@ td.v { text-align: right; font-family: var(--cond); font-size: 15px; white-space
 .sheet button:active { background: var(--panel2); }
 .sheet .danger { color: var(--mag); }
 
-.form { display: grid; gap: 12px; padding-top: 16px; align-content: start; }
+.form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding-top: 16px; align-content: start; overflow-x: hidden; }
+.form > * { min-width: 0; max-width: 100%; }
+.form select, .form input[type=number] { width: 100%; min-width: 0; max-width: 100%; }
+.form p { margin: -6px 0 0; }
+.field { display: grid; gap: 8px; }
+.field-head { display: flex; justify-content: space-between; align-items: center; font-weight: 600; }
+.small-seg { background: var(--panel); }
+.small-seg button { padding: 6px 12px; font-size: 14px; color: var(--text); }
+.h-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.h-row#hCm { grid-template-columns: 1fr; }
+.form label.inline { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.form label.inline input { flex: 1; }
+.form label.inline span { color: var(--dim); min-width: 22px; }
 .form label { display: grid; gap: 6px; font-weight: 600; }
 .form label.row { display: flex; justify-content: space-between; align-items: center; }
 .form input[type=number], .form select { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 12px; font-size: 16px; }
