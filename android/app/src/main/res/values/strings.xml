@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">LiftCheck</string>
+    <string name="title_activity_main">LiftCheck</string>
+    <string name="package_name">io.github.jonathandwise.liftcheck</string>
+    <string name="custom_url_scheme">io.github.jonathandwise.liftcheck</string>
+</resources>

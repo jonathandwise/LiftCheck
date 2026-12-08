@@ -1,0 +1,6 @@
+{
+  "appId": "io.github.jonathandwise.liftcheck",
+  "appName": "LiftCheck",
+  "webDir": "www",
+  "android": { "backgroundColor": "#0d0f19" }
+}

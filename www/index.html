@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#0d0f19" />
+  <title>LiftCheck</title>
+  <link rel="stylesheet" href="css/app.css" />
+</head>
+<body>
+  <!-- HOME -->
+  <section id="home" class="screen active">
+    <header class="top">
+      <div class="brand">Lift<span>Check</span></div>
+      <button class="icon" id="btnSettings" aria-label="Settings">⚙</button>
+    </header>
+    <div class="scroll">
+      <div id="updateBanner" class="update hidden"></div>
+      <h2>Pick a lift</h2>
+      <div id="liftGrid" class="lift-grid"></div>
+      <div id="setupTip" class="tip"></div>
+      <div class="actions">
+        <button class="primary big" id="btnRecord">● Record a set</button>
+        <label class="secondary big file">⇪ Analyze a video<input id="fileInput" type="file" accept="video/*" hidden /></label>
+      </div>
+      <h2>History</h2>
+      <div id="history" class="history"><div class="empty">Your analyzed sets will show up here.</div></div>
+    </div>
+  </section>
+
+  <!-- CAMERA -->
+  <section id="camera" class="screen">
+    <div class="cam-wrap">
+      <video id="camVideo" playsinline muted autoplay></video>
+      <canvas id="camCanvas"></canvas>
+    </div>
+    <div class="cam-top">
+      <button class="icon light" id="camBack" aria-label="Back">←</button>
+      <div class="cam-title"><div id="camLift">BENCH PRESS</div><div id="camHint" class="dim">Live preview</div></div>
+      <button class="icon light" id="camFlip" aria-label="Switch camera">⟲</button>
+    </div>
+    <div id="camStats" class="cam-stats"></div>
+    <div id="camReps" class="cam-reps"><div class="n">0</div><div class="l">reps</div></div>
+    <div id="countdown" class="countdown hidden"></div>
+    <div class="cam-bottom">
+      <div class="seg" id="cdSeg">
+        <button data-cd="0">0s</button><button data-cd="3">3s</button><button data-cd="5">5s</button><button data-cd="10">10s</button>
+      </div>
+      <button id="recBtn" class="rec" aria-label="Record"><span></span></button>
+      <div id="recTime" class="rec-time">delay</div>
+    </div>
+  </section>
+
+  <!-- PROCESSING -->
+  <section id="processing" class="screen">
+    <div class="center">
+      <div class="spinner"></div>
+      <h2 id="procTitle">Analyzing your set</h2>
+      <div class="bar"><div id="procBar"></div></div>
+      <div id="procText" class="dim">Loading the pose model…</div>
+      <button class="secondary" id="procCancel">Cancel</button>
+    </div>
+  </section>
+
+  <!-- RESULTS -->
+  <section id="results" class="screen">
+    <header class="top">
+      <button class="icon" id="resBack" aria-label="Back">←</button>
+      <div class="res-title"><div id="resTitle">Results</div><div id="resSub" class="dim"></div></div>
+      <button class="icon" id="resMenu" aria-label="More">⋮</button>
+    </header>
+    <div class="scroll">
+      <div class="stage"><canvas id="resCanvas"></canvas></div>
+      <div class="player">
+        <button class="icon" id="pPrev" aria-label="Previous rep">⏮</button>
+        <button class="icon play" id="pPlay" aria-label="Play">▶</button>
+        <button class="icon" id="pNext" aria-label="Next rep">⏭</button>
+        <input type="range" id="pSeek" min="0" max="1000" value="0" />
+        <button class="chip" id="pRate">1×</button>
+      </div>
+      <div id="livePanel" class="lp">
+        <div class="lp-head"><div><div id="lpTitle" class="lp-title"></div><div id="lpSub" class="dim small"></div></div><div class="lp-score"><b id="lpScore">–</b><span>/100</span></div></div>
+        <div id="lpPhases" class="lp-phases"></div>
+        <div id="lpChips" class="lp-chips"></div>
+        <canvas id="lpChart" width="1000" height="300"></canvas>
+        <div class="lp-speed"><b id="lpSpeed">0.00</b><span>m/s</span><i id="lpDir"></i><div><span id="lpSpeedLabel" class="dim small"></span><br><span id="lpSpeedText" class="teal"></span></div></div>
+        <div id="lpBanner" class="lp-banner"></div>
+        <div class="lp-cols">
+          <div><h4>Live</h4><div id="lpLive"></div></div>
+          <div><h4 id="lpNumsH">Rep numbers</h4><div id="lpNums"></div></div>
+        </div>
+        <h4 id="lpChecksH">Checks</h4><div id="lpChecks"></div>
+      </div>
+      <div class="tabs"><button data-tab="report" class="on">Report</button><button data-tab="reps">Rep by rep</button></div>
+      <div id="report" class="report"></div>
+      <div id="repTable" class="report hidden"></div>
+    </div>
+    <div id="menu" class="sheet hidden">
+      <button data-act="relift">Change lift &amp; re-check</button>
+      <button data-act="export">Save / share overlay video</button>
+      <button data-act="share">Share report</button>
+      <button data-act="delete" class="danger">Delete this set</button>
+      <button data-act="close">Close</button>
+    </div>
+    <div id="liftSheet" class="sheet hidden"></div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="settings" class="screen">
+    <header class="top">
+      <button class="icon" id="setBack" aria-label="Back">←</button>
+      <div class="res-title"><div>Settings</div></div><span></span>
+    </header>
+    <div class="scroll form">
+      <label>Your height (cm)<input type="number" id="sHeight" min="120" max="230" step="1" /></label>
+      <p class="dim small">Used to convert the video to centimetres and m/s.</p>
+      <label>Analysis model
+        <select id="sAModel"><option value="heavy">Heavy: most accurate (≈1 min per 30 s clip)</option><option value="full">Full: faster</option></select>
+      </label>
+      <label>Live preview model
+        <select id="sLModel"><option value="full">Full: better tracking</option><option value="lite">Lite: smoothest</option></select>
+      </label>
+      <label class="row">Beep on countdown and reps<input type="checkbox" id="sBeep" /></label>
+      <p class="dim small" id="aboutText"></p>
+      <button class="secondary" id="btnCheckUpdate">Check for updates</button>
+    </div>
+  </section>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="version.js"></script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

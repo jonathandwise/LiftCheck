@@ -1,0 +1,13 @@
+<!doctype html><html><body><video id=v playsinline muted></video><script type=module>
+import { Pose, analyzeVideo } from '../www/js/pose.js';
+window.run = async (src, model) => {
+  const v = document.getElementById('v'); v.src = src;
+  const pose = await Pose.create(model, { delegate: 'CPU' });
+  const t0 = performance.now();
+  const r = await analyzeVideo(v, pose, (p) => { window.prog = p; });
+  r.ms = performance.now() - t0; r.delegate = pose.delegate;
+  r.frames = r.frames.map(f => ({ t: f.t, lm: f.lm ? Array.from(f.lm, x => Math.round(x * 100) / 100) : null }));
+  return r;
+};
+window.ready = true;
+</script></body></html>
